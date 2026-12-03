@@ -64,16 +64,23 @@ Restart n8n to load the new node.
 ### 📝 Posts
 | Operation | Description |
 |-----------|-------------|
-| **Create** | Create a new social media post with content, media, and scheduling options |
+| **Create** | Create a new social media post with content, media, and scheduling options. Can send it for approval |
 | **Get** | Retrieve a specific post by UUID |
-| **Get Many** | Retrieve multiple posts with filtering by status, account, or tags |
+| **Get Many** | Retrieve multiple posts with filtering by status, approval state, account, or tags |
 | **Update** | Replace a post's accounts, tags, versions and schedule. Anything left out is removed, so send the whole post |
 | **Delete** | Delete a single post |
 | **Delete Bulk** | Delete multiple posts at once |
-| **Schedule** | Schedule a post at its current time or at a new one, optionally with its own time for some accounts, or publish it now |
-| **Add to Queue** | Add a post to the publishing queue |
+| **Schedule** | Schedule a post at its current time or at a new one, optionally with its own time for some accounts, or publish it now. Can send it for approval instead |
+| **Add to Queue** | Add a post to the publishing queue. Can send it for approval instead |
+| **Send for Approval** | Send a post to an approver as it is, optionally to a chosen approver |
+| **Withdraw From Approval** | Take a post you sent for approval back to draft |
 | **Approve** | Approve a post for publishing |
+| **Request Changes** | Return a post waiting for approval to its author as a draft, with a note on what to change |
+| **Decline** | Decline a post waiting for approval, with an optional note for its author |
+| **Move to Draft** | End a post's approval round without a verdict, optionally telling its author |
 | **Retry Account** | Publish a post again to an account where it failed |
+
+**Create**, **Schedule** and **Add to Queue** take two optional approval fields: **Send for Approval** sends the post to an approver even when you could publish it yourself, and **Approver ID** picks who gets it. Without an approver, the post goes to the author's manager, or to every approver when the author has none. A post created as a draft with **Send for Approval** goes for approval as it is, and the approver picks a time; it needs at least one account. Every post returned carries an `approval` object with its approval state.
 
 A video in a content item can get a cover, given in two ways that can be combined:
 
@@ -88,6 +95,11 @@ A version's **Options** set what each network does with the post, one **Provider
 |----------|-----|-------|
 | `instagram` | `collaborators` | `["ana.maria", "bob"]` — up to 3 usernames, invited on a post, carousel or reel, never on a story |
 | `tiktok` | `privacy_level` | `{"account-12": "PUBLIC_TO_EVERYONE"}` — per TikTok account id |
+
+### ✅ Approvers
+| Operation | Description |
+|-----------|-------------|
+| **Get Many** | List the members who can approve posts in your workspace, other than you. Your manager carries `is_manager: true`. Their `id` is the **Approver ID** to send a post to |
 
 ### 🏢 Workspaces
 | Operation | Description |
@@ -218,6 +230,7 @@ When using "Get Many" operation for **post** or **media** resource, you can cont
 ### Filtering
 Posts can be filtered by:
 - **Status**: draft, scheduled, published, failed
+- **Approval**: pending approval, changes requested, declined, assigned to me (any of them)
 - **Account ID**: Filter by specific social account
 - **Tag**: Filter by tag name
 - **Page**: Navigate through paginated results

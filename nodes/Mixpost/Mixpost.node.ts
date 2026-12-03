@@ -91,6 +91,19 @@ function buildAccountsSchedule(data: IDataObject): IDataObject[] {
 		}));
 }
 
+function buildApprovalFields(data: IDataObject): IDataObject {
+	const fields: IDataObject = {};
+
+	if (data.sendForApproval) {
+		fields.send_for_approval = true;
+	}
+	if (data.approverId) {
+		fields.approver_id = data.approverId;
+	}
+
+	return fields;
+}
+
 // A list or an object is written as JSON, e.g. ["ana.maria", "bob"] for Instagram collaborators.
 function parseOptionValue(value: string): unknown {
 	const trimmed = (value ?? '').trim();
@@ -226,6 +239,10 @@ export class Mixpost implements INodeType {
 						value: 'analytics',
 					},
 					{
+						name: 'Approver',
+						value: 'approver',
+					},
+					{
 						name: 'Media',
 						value: 'media',
 					},
@@ -310,6 +327,28 @@ export class Mixpost implements INodeType {
 						value: 'getAll',
 						description: 'Get the workspaces the access token can reach',
 						action: 'Get many workspaces',
+					},
+				],
+				default: 'getAll',
+			},
+			// Approver Operations
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['approver'],
+					},
+				},
+				options: [
+					{
+						name: 'Get Many',
+						value: 'getAll',
+						description:
+							'Get the members who can approve posts in the workspace, other than you, to send a post to',
+						action: 'Get many approvers',
 					},
 				],
 				default: 'getAll',
@@ -514,6 +553,12 @@ export class Mixpost implements INodeType {
 						action: 'Create a post',
 					},
 					{
+						name: 'Decline',
+						value: 'decline',
+						description: 'Decline a post waiting for approval and return it to its author as a draft',
+						action: 'Decline a post',
+					},
+					{
 						name: 'Delete',
 						value: 'delete',
 						description: 'Delete a post',
@@ -538,6 +583,19 @@ export class Mixpost implements INodeType {
 						action: 'Get many posts',
 					},
 					{
+						name: 'Move to Draft',
+						value: 'moveToDraft',
+						description: 'End the approval round of a post without a verdict and move it back to draft',
+						action: 'Move a post to draft',
+					},
+					{
+						name: 'Request Changes',
+						value: 'requestChanges',
+						description:
+							'Return a post waiting for approval to its author as a draft, with a note on what to change',
+						action: 'Request changes to a post',
+					},
+					{
 						name: 'Retry Account',
 						value: 'retry',
 						description: 'Publish a post again to an account where it failed',
@@ -550,10 +608,22 @@ export class Mixpost implements INodeType {
 						action: 'Schedule a post',
 					},
 					{
+						name: 'Send for Approval',
+						value: 'sendForApproval',
+						description: 'Send a post to an approver as it is',
+						action: 'Send a post for approval',
+					},
+					{
 						name: 'Update',
 						value: 'update',
 						description: 'Update a post',
 						action: 'Update a post',
+					},
+					{
+						name: 'Withdraw From Approval',
+						value: 'withdraw',
+						description: 'Take a post you sent for approval back to draft',
+						action: 'Withdraw a post from approval',
 					},
 				],
 				default: 'create',
@@ -1606,6 +1676,180 @@ export class Mixpost implements INodeType {
 				},
 				description: 'The UUID of the post to approve',
 			},
+			// Post Approval Flow
+			{
+				displayName: 'Post UUID',
+				name: 'postUuid',
+				type: 'string',
+				default: '',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['sendForApproval', 'withdraw', 'requestChanges', 'decline', 'moveToDraft'],
+					},
+				},
+				description: 'The UUID of the post',
+			},
+			{
+				displayName: 'Note',
+				name: 'note',
+				type: 'string',
+				typeOptions: {
+					rows: 4,
+				},
+				default: '',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['requestChanges'],
+					},
+				},
+				description: 'What the author should change, up to 5000 characters',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['sendForApproval'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Approver ID',
+						name: 'approverId',
+						type: 'number',
+						default: 0,
+						description:
+							"The ID of the approver to send the post to, from Approver → Get Many. Left out, the post goes to the author's manager, or to any approver when the author has none.",
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['decline'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Note',
+						name: 'note',
+						type: 'string',
+						typeOptions: {
+							rows: 4,
+						},
+						default: '',
+						description: 'Why the post was declined, up to 5000 characters',
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['moveToDraft'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Note',
+						name: 'note',
+						type: 'string',
+						typeOptions: {
+							rows: 4,
+						},
+						default: '',
+						description: 'A note for the author, up to 5000 characters',
+					},
+					{
+						displayName: 'Notify Author',
+						name: 'notifyAuthor',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to tell the author by email and in the app',
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Approver ID',
+						name: 'approverId',
+						type: 'number',
+						default: 0,
+						description:
+							"The ID of the approver the post goes to when it needs approval, from Approver → Get Many. Left out, the post goes to the author's manager, or to any approver when the author has none.",
+					},
+					{
+						displayName: 'Send for Approval',
+						name: 'sendForApproval',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to send the post to an approver even when you could publish it yourself. Scheduled, queued or posted now, it goes for approval at that time; as a draft, it is sent as it is and the approver picks a time. Needs at least one account.',
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['schedule', 'queue'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Approver ID',
+						name: 'approverId',
+						type: 'number',
+						default: 0,
+						description:
+							"The ID of the approver the post goes to when it needs approval, from Approver → Get Many. Left out, the post goes to the author's manager, or to every approver when the author has none.",
+					},
+					{
+						displayName: 'Send for Approval',
+						name: 'sendForApproval',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to send the post to an approver even when you could publish it yourself. Posts of members who always need approval are sent either way.',
+					},
+				],
+			},
 			// Post Get/Delete/Update
 			{
 				displayName: 'Post UUID',
@@ -1923,6 +2167,35 @@ export class Mixpost implements INodeType {
 						description: 'Filter posts by account IDs (comma-separated list)',
 					},
 					{
+						displayName: 'Approval',
+						name: 'approval',
+						type: 'multiOptions',
+						options: [
+							{
+								name: 'Assigned to Me',
+								value: 'assigned_to_me',
+								description: 'Waiting for you in particular to approve',
+							},
+							{
+								name: 'Changes Requested',
+								value: 'changes_requested',
+								description: 'Returned to their author with changes to make',
+							},
+							{
+								name: 'Declined',
+								value: 'declined',
+								description: 'Declined and returned to their author',
+							},
+							{
+								name: 'Pending Approval',
+								value: 'pending_approval',
+								description: 'Waiting for an approver',
+							},
+						],
+						default: [],
+						description: 'Only posts in any of these approval states',
+					},
+					{
 						displayName: 'Keyword',
 						name: 'keyword',
 						type: 'string',
@@ -2238,6 +2511,9 @@ export class Mixpost implements INodeType {
 				if (resource === 'workspace') {
 					requestMethod = 'GET';
 					endpoint = '/api/workspaces';
+				} else if (resource === 'approver') {
+					requestMethod = 'GET';
+					endpoint = `/api/${workspaceUuid}/approvers`;
 				} else if (resource === 'account') {
 					if (operation === 'get') {
 						requestMethod = 'GET';
@@ -2611,6 +2887,11 @@ export class Mixpost implements INodeType {
 						if (tagIds) {
 							body.tags = toIds(tagIds);
 						}
+
+						Object.assign(
+							body,
+							buildApprovalFields(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
+						);
 					} else if (operation === 'get') {
 						requestMethod = 'GET';
 						const postUuid = this.getNodeParameter('postUuid', i) as string;
@@ -2625,6 +2906,9 @@ export class Mixpost implements INodeType {
 
 						if (filters.status) {
 							qs.status = filters.status;
+						}
+						if (Array.isArray(filters.approval) && filters.approval.length > 0) {
+							qs.approval = filters.approval;
 						}
 						if (filters.keyword) {
 							qs.keyword = filters.keyword;
@@ -2727,10 +3011,53 @@ export class Mixpost implements INodeType {
 								body.accounts_schedule = accountsSchedule;
 							}
 						}
+
+						Object.assign(
+							body,
+							buildApprovalFields(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
+						);
 					} else if (operation === 'queue') {
 						requestMethod = 'POST';
 						const postUuid = this.getNodeParameter('postUuid', i) as string;
 						endpoint = `/api/${workspaceUuid}/posts/add-to-queue/${postUuid}`;
+
+						Object.assign(
+							body,
+							buildApprovalFields(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
+						);
+					} else if (operation === 'sendForApproval') {
+						requestMethod = 'POST';
+						const postUuid = this.getNodeParameter('postUuid', i) as string;
+						endpoint = `/api/${workspaceUuid}/posts/send-for-approval/${postUuid}`;
+
+						Object.assign(
+							body,
+							buildApprovalFields(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
+						);
+					} else if (operation === 'withdraw') {
+						requestMethod = 'POST';
+						const postUuid = this.getNodeParameter('postUuid', i) as string;
+						endpoint = `/api/${workspaceUuid}/posts/withdraw/${postUuid}`;
+					} else if (operation === 'requestChanges') {
+						requestMethod = 'POST';
+						const postUuid = this.getNodeParameter('postUuid', i) as string;
+						endpoint = `/api/${workspaceUuid}/posts/request-changes/${postUuid}`;
+						body.note = this.getNodeParameter('note', i) as string;
+					} else if (operation === 'decline' || operation === 'moveToDraft') {
+						requestMethod = 'POST';
+						const postUuid = this.getNodeParameter('postUuid', i) as string;
+						endpoint =
+							operation === 'decline'
+								? `/api/${workspaceUuid}/posts/decline/${postUuid}`
+								: `/api/${workspaceUuid}/posts/move-to-draft/${postUuid}`;
+
+						const additionalFields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+						if (additionalFields.note) {
+							body.note = additionalFields.note;
+						}
+						if (operation === 'moveToDraft' && additionalFields.notifyAuthor) {
+							body.notify_author = true;
+						}
 					} else if (operation === 'approve') {
 						requestMethod = 'POST';
 						const postUuid = this.getNodeParameter('postUuid', i) as string;

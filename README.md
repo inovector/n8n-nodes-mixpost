@@ -86,6 +86,7 @@ A version's **Options** set what each network does with the post, one **Provider
 
 | Provider | Key | Value |
 |----------|-----|-------|
+| `instagram`, `facebook_page` | `type` | `["post", "story"]` — one or more of `post`, `reel` and `story`, published in that order; a story goes out once for every media item, up to 10. A single format can stay plain text, e.g. `reel` |
 | `instagram` | `collaborators` | `["ana.maria", "bob"]` — up to 3 usernames, invited on a post, carousel or reel, never on a story |
 | `instagram` | `paid_partnership` | `true` — Instagram's Paid partnership label on a post, carousel or reel; only accounts connected with Facebook Login carry it |
 | `instagram` | `ai_generated` | `true` — Instagram's AI info label on a post, carousel or reel |

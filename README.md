@@ -224,7 +224,7 @@ Posts can be filtered by:
 
 Media can be filtered by:
 - **Folder**: A folder UUID, or `root` for files filed in no folder
-- **Type**: image, gif, video
+- **Type**: image, gif, video, document (PDF)
 - **MIME Types**: Exact MIME types, as a comma-separated list
 - **Keyword**: Matches the file name. A search reaches the whole library, so it overrides Folder and Favorite.
 - **Usage**: published, scheduled, draft, unused

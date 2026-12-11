@@ -2070,6 +2070,10 @@ export class Mixpost implements INodeType {
 						type: 'options',
 						options: [
 							{
+								name: 'Document (PDF)',
+								value: 'document',
+							},
+							{
 								name: 'GIF',
 								value: 'gif',
 							},

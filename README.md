@@ -87,6 +87,8 @@ A version's **Options** set what each network does with the post, one **Provider
 | Provider | Key | Value |
 |----------|-----|-------|
 | `instagram` | `collaborators` | `["ana.maria", "bob"]` — up to 3 usernames, invited on a post, carousel or reel, never on a story |
+| `instagram` | `paid_partnership` | `true` — Instagram's Paid partnership label on a post, carousel or reel; only accounts connected with Facebook Login carry it |
+| `instagram` | `ai_generated` | `true` — Instagram's AI info label on a post, carousel or reel |
 | `tiktok` | `privacy_level` | `{"account-12": "PUBLIC_TO_EVERYONE"}` — per TikTok account id |
 
 ### 🏢 Workspaces
